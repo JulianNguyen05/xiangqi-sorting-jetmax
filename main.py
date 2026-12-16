@@ -226,6 +226,9 @@ def main():
                 if input('Chạy với kế hoạch vừa sửa? (Y/n) ').strip().lower() != 'n':
                     break
         # ---------------------------------------------------------------- thực thi
+        if not laptop and sc.shots:
+            from robot import slider_check
+            slider_check.attach(rb, cam, cfg, cal, cfg['views'][0], sc.shots[0][0], log=log)
         moves = P.moves[:a.max_moves] if a.max_moves else P.moves
         phase1 = [m for m in moves if m.phase == 1]
         done = 0

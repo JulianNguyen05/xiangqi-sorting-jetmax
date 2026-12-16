@@ -125,6 +125,7 @@ class Robot(object):
                      'Chạy tools/calibrate.py --slider trước khi gắp thật.')
         self.s = 0
         self.s_enabled = False
+        self.after_slide = None             # hàm(rb) gọi sau mỗi lần trượt: kiểm tra vị trí thật (slider_check)
         self.start = self.b.status()
         self.b.sucker(False)
 
@@ -186,9 +187,12 @@ class Robot(object):
         if self.b.status()[2] < self.s_min_z:
             raise MoveError('Tay máy đang thấp hơn z=%d, hãy nâng lên trước khi về HOME' % self.s_min_z)
         self.b.slider_home()
+        # go_home trả về khi chạm công tắc, động cơ có thể còn lùi ra khỏi công tắc: lệnh trượt gửi ngay sau đó bị
+        # mất một phần (đo được: HOME -> 300 chỉ tới ~50). Chờ cho bộ điều khiển xong hẳn.
+        self.b.sleep(float(self.cfg.get('slider', {}).get('home_wait', 1.5)))
         self.s, self.s_enabled = 0, False
 
-    def slide_to(self, target):
+    def slide_to(self, target, check=True):
         if not self.use_slider:
             return
         target = int(max(self.s_min, min(self.s_max, target)))
@@ -196,12 +200,29 @@ class Robot(object):
         if d == 0:
             return
         self.lift(max(self.z_safe, self.s_min_z))
-        if not self.s_enabled:
+        sl = self.cfg.get('slider', {})
+        if d < 0 and sl.get('rehome_on_reverse', True):
+            # Đi LÙI hay bị hụt (lệnh bù rơ bị mất -> lệch ~300 bước). Về HOME (công tắc = mốc tuyệt đối) rồi đi
+            # TIẾN tới đích: cùng chiều với lúc hiệu chỉnh (HOME -> vị trí chụp), không phụ thuộc bộ đếm bước.
+            self.home_slider()
+            d = target
+            steps = [d] if d > 0 else []
+        else:
+            # Chống rơ kiểu cũ (khi tắt rehome_on_reverse): đi lùi thì lùi quá đích rồi tiến lại.
+            bl = int(sl.get('backlash_steps', 300))
+            steps = [d]
+            if d < 0 and bl > 0:
+                over = min(bl, target - self.s_min)
+                steps = [d - over, over] if over > 0 else [d]
+        if steps and not self.s_enabled:
             self.b.slider_enable()
             self.s_enabled = True
-        self.b.slider_step(d)
-        self.b.sleep(abs(d) / self.s_speed + 0.3)
+        for st in steps:
+            self.b.slider_step(st)
+            self.b.sleep(abs(st) / self.s_speed + 0.5)
         self.s = target
+        if check and self.after_slide is not None:
+            self.after_slide(self)               # kiểm tra trượt bằng camera (robot/slider_check.py)
 
     # --------------------------------------------------------------------- cấp cao (hệ thế giới)
     def move_above(self, wx, wy):
@@ -211,6 +232,10 @@ class Robot(object):
         if s != self.s:
             self.slide_to(s)
         rx, ry = self.to_robot(wx, wy)
+        # bù lệch cơ khí khi gắp/đặt (mm, hệ robot): config pick_offset [dx, dy]. Chỉ áp dụng ở đây (gắp, đặt,
+        # hover), KHÔNG áp dụng cho to_robot -> không ảnh hưởng điểm ghi khi hiệu chỉnh. Đo bằng tools/pick_test.py.
+        off = self.cfg.get('pick_offset') or [0.0, 0.0]
+        rx, ry = rx + float(off[0]), ry + float(off[1])
         self.lift()
         self.goto((rx, ry, self.z_safe))
         return rx, ry

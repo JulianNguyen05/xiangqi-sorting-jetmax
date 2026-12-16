@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Điều khiển tay máy bằng bàn phím (dùng chung cho tools/teleop.py và tools/calibrate.py).
 # Phím:  d/a = x +/-   w/s = y +/-   r/f = z +/-   x/z = thanh trượt tiến/lùi   v = bật/tắt hút
-#        h = về vị trí ban đầu (home, lúc bật máy)   t = đổi mức bước   CHỮ HOA = bước x4   p = in trạng thái
+#        h = về vị trí ban đầu (home, lúc bật máy) + thanh trượt về gốc   t = đổi mức bước   CHỮ HOA = bước x4   p = in trạng thái
 #        Enter = ghi điểm (khi được hỏi)   q = thoát
 # Chạy trong terminal của robot (SSH / VNC). Mọi lệnh đi qua robot.motion.Robot nên vẫn kiểm tra giới hạn an toàn.
 
@@ -13,17 +13,18 @@ import tty
 MM_STEPS = [1, 5, 10, 20]                 # mm (bước 1 mm để căn tâm quân khi hiệu chỉnh)
 SLIDER_STEPS = [100, 500, 1000, 2000]
 
-HELP = """  d/a: x+/-   w/s: y+/-   r/f: z+/-   x/z: trượt tiến/lùi   v: hút bật/tắt   h: về vị trí ban đầu
+HELP = """  d/a: x+/-   w/s: y+/-   r/f: z+/-   x/z: trượt tiến/lùi   v: hút bật/tắt   h: về home + trượt về gốc
   t: đổi mức bước   CHỮ HOA: bước x4   p: in vị trí   Enter: GHI ĐIỂM   q: thoát/bỏ qua"""
 
 HOME = (0.0, -162.94, 212.8)              # tư thế lúc bật máy (3 servo ở giữa); ghi đè bằng home: [x, y, z] trong config
 
 
 class Jogger(object):
-    def __init__(self, robot, log=print):
+    def __init__(self, robot, log=print, lock_slider=None):
         self.robot, self.log = robot, log
         self.level = 1
         self.suck = False
+        self.lock_slider = lock_slider        # khác None: KHÔNG cho trượt (calibrate.py: các điểm chạm phải cùng vị trí trượt)
 
     def show(self):
         x, y, z = self.robot.status()
@@ -57,6 +58,16 @@ class Jogger(object):
             self.robot.b.sleep(t + self.robot.settle)
         except Exception as e:
             self.log('  %s' % e)
+        # tay đã lên cao -> đưa thanh trượt về gốc (công tắc HOME, vị trí 0)
+        if getattr(self.robot, 'use_slider', False):
+            if self.lock_slider is not None:
+                self.log('  (Đang đo, giữ thanh trượt ở %d: không về gốc)' % self.lock_slider)
+            else:
+                self.log('  Thanh trượt về gốc...')
+                try:
+                    self.robot.home_slider()
+                except Exception as e:
+                    self.log('  Không về gốc thanh trượt được: %s' % e)
         self.show()
 
     def loop(self, prompt='Enter = ghi điểm, q = bỏ qua'):
@@ -93,6 +104,9 @@ class Jogger(object):
                     self._move(0, 0, mm)
                 elif k == 'f':
                     self._move(0, 0, -mm)
+                elif k in ('x', 'z') and self.lock_slider is not None:
+                    self.log('  Đang hiệu chỉnh camera: thanh trượt phải GIỮ ở %d, không trượt được. '
+                             'Quân ngoài tầm với thì bấm q để bỏ qua.' % self.lock_slider)
                 elif k in ('x', 'z'):
                     try:
                         self.robot.slide_to(self.robot.s + (sl if k == 'x' else -sl))

@@ -79,8 +79,9 @@ python3 tools/demo_app.py --share                        # giao diện web (Cola
 | 1. Chép sang robot | Kéo thả zip qua NoMachine, rồi `python3 -m zipfile -e ~/Desktop/xiangqi_to_robot.zip ~/` và `cd ~/xiangqi && sh install.sh` | `install.sh` chạy xong |
 | 2. Kiểm tra môi trường | `python3 tools/check_env.py`; nếu không nạp được model: `python3 tools/build_engine.py` | `[OK] nạp model`, selftest ra `TẤT CẢ OK` |
 | 3. Đo robot | `python3 tools/teleop.py --wide`, ghi giới hạn vào `config/robot.local.yaml` | — |
-| 4. Tư thế quan sát | `python3 tools/capture.py --arm 0 -160 210 --slider 0 --name thu1` | Thấy đủ 4 góc bàn và vùng chờ |
-| 5. Hiệu chỉnh camera | `python3 tools/calibrate.py`, `--slider`, `--verify` | `rms_top_mm` < 1.5, bay trúng tâm mọi quân |
+| 4. Tư thế quan sát | `python3 tools/capture.py --arm 0 -160 210 --slider 0 --name thu1`; dời bàn cho khớp bằng `python3 tools/live.py` | `live.py` báo `trong anh 90/90` |
+| 5. Hiệu chỉnh camera | `python3 tools/calibrate.py` (`--near bottom` nếu phía robot ở cạnh dưới ảnh), `--slider`, `--verify`, `--refine` | rms < 3, bay trúng tâm mọi quân |
+| 5b. Thử gắp | `python3 tools/pick_test.py` (`--dz -1` nếu hút không dính, `--save` ghi `pick_offset`) | Gắp được gần hết quân |
 | 6. Kiểm tra nhìn | `python3 main.py --scan-only` | `runs/<mới nhất>/scene.jpg` đúng 32 quân |
 | 7. Chạy không hút | `python3 main.py --hover --max-moves 3` | Đầu hút đúng tâm |
 | 8. Chạy thật | `python3 main.py --max-moves 1` → `python3 main.py` → `python3 main.py --fen "<FEN>"` | `KIỂM TRA: đúng x/32 ô` |
@@ -112,7 +113,8 @@ Trên robot **chỉ sửa `config/robot.local.yaml`**; chép code mới sang kh�
 | `main.py` | Gắp / đặt (`--scan-only`, `--hover`, `--max-moves`, `--fen`, giả lập `--images`) |
 | `vision/world.py`, `vision/calib_math.py` | Ảnh → thế giới, ghép nhiều view, vùng chờ / trên bàn; hiệu chỉnh camera, thanh trượt |
 | `planner/assign.py` | Hungarian, sửa nhãn theo số lượng quân, thứ tự đặt |
-| `robot/motion.py` | Tay máy + hút + thanh trượt; backend giả lập cho laptop |
+| `robot/motion.py` | Tay máy + hút + thanh trượt (đi lùi thì về HOME rồi tiến, `pick_offset`); backend giả lập cho laptop |
+| `robot/slider_check.py` | Kiểm tra trượt bằng camera: sau mỗi lần trượt so ảnh với ảnh gốc, hụt thì trượt lại |
 | `robot/camera.py`, `robot/jog.py`, `robot/config.py` | Camera ROS / ảnh file; lái bằng phím; đọc config |
 
 **Cấu hình**
@@ -135,6 +137,8 @@ Trên robot **chỉ sửa `config/robot.local.yaml`**; chép code mới sang kh�
 | `tools/build_engine.py`, `tools/build_pikafish.sh` | Build TensorRT engine trên Jetson; build Pikafish aarch64 |
 | `tools/pack.py` | Đóng gói chép qua NoMachine; `--results` gói kết quả mang về |
 | `tools/teleop.py`, `tools/capture.py`, `tools/calibrate.py` | Lái tay máy; chụp ở tư thế quan sát; hiệu chỉnh camera và thanh trượt |
+| `tools/live.py` | Xem camera trực tiếp kèm lưới bàn cờ và vùng với tới, để dời bàn cho khớp |
+| `tools/pick_test.py` | Gắp thật từng quân rồi đặt lại, đo độ lệch, đề xuất / ghi `pick_offset` |
 | `tools/test_board_photo.py` | Thử định vị bàn trên ảnh |
 | `tests/` | `selftest.py` (tự kiểm tra tổng, không di chuyển robot, phải ra `TẤT CẢ OK`), `test_rules.py` (luật cờ + engine), `test_brain.py` (`XiangqiBrain` trên ảnh mẫu) |
 

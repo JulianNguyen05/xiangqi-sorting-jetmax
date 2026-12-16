@@ -383,7 +383,10 @@ def find_discs(bgr, r_px, min_dist=None):
     out = []
     for x, y, r in cs[0]:
         c, cf, (nr, nd) = ink_color(bgr, x, y, r)
-        if c is not None and is_piece_surface(bgr, x, y, r):   # mặt kem + có chữ bên trong -> là quân cờ
+        # mặt kem + có chữ bên trong -> là quân cờ. Dưới đèn trắng / chỗ loá, mặt quân Đen gần như trắng (S < 18) nên
+        # kiểm tra mặt kem trượt; nhưng mực xanh đậm không có trên giấy / đường kẻ đỏ -> đủ nhiều mực tối là quân Đen.
+        disk = math.pi * (0.8 * r) ** 2
+        if c is not None and (is_piece_surface(bgr, x, y, r) or (c == 'black' and nd >= 0.08 * disk)):
             out.append((float(x), float(y), float(r), c, cf))
     return out
 

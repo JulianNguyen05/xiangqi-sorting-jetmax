@@ -98,6 +98,10 @@ Ghi vào `config/robot.local.yaml` → `views:`, rồi `python3 tools/capture.py
 
 **Xong khi** các ảnh gộp lại thấy đủ 4 góc bàn cờ và toàn bộ vùng chờ.
 
+Dời bàn cờ cho khớp khung hình: `python3 tools/live.py` (xem camera trực tiếp ở view đầu tiên). Lưới xanh = bàn dò được,
+chấm xanh lá / đỏ = giao điểm robot với tới / không, vùng tô đỏ = ngoài tầm với. Lưới xoay sai 90° thì bấm `r`;
+`s` lưu ảnh, `q` thoát. Chỉ dời **bàn**: đổi tư thế tay / thanh trượt của view thì phải hiệu chỉnh lại (mục 5).
+
 ## 5. Hiệu chỉnh camera (15 phút / tư thế tay)
 
 1. Đặt **6–9 quân đúng giữa giao điểm**, rải đều khắp khung hình: 4 góc ảnh, giữa, các cạnh.
@@ -113,6 +117,23 @@ Ghi vào `config/robot.local.yaml` → `views:`, rồi `python3 tools/capture.py
 Kết quả lưu ở `config/calib.yaml` trên robot.
 
 **Xong khi** `--verify` bay trúng tâm mọi quân.
+
+- Camera gắn ngược (phía robot ở **cạnh dưới** ảnh): `python3 tools/calibrate.py --near bottom`.
+- Lệch đều một phía: `python3 tools/calibrate.py --refine` (robot bay tới, bạn chỉnh vào tâm bằng **bước 1 mm**, Enter).
+
+### 5b. Thử gắp thật
+
+```bash
+python3 tools/pick_test.py
+```
+Gắp từng quân lên rồi đặt lại chỗ cũ. `y` = dính, đúng tâm; `n` = hụt → lái đầu hút vào đúng tâm (bước 1 mm) rồi Enter,
+độ lệch được ghi lại. Cuối buổi in `pick_offset` đề xuất (độ lệch trung bình).
+- Đúng tâm mà không dính: `--dz -1` (hạ sâu thêm 1 mm).
+- Lệch đều một phía (phân tán < 3 mm): chạy lại với `--save` để ghi `pick_offset` vào `robot.local.yaml`.
+
+**Kiểm tra trượt** (bật sẵn, `slider.check` trong `robot.yaml`): thanh trượt không có encoder, đôi khi trượt hụt
+(hay gặp khi đi lùi). Đi lùi luôn về HOME rồi tiến; sau mỗi lần trượt tay lên tư thế chụp, so ảnh với ảnh gốc để đo vị trí
+trượt thật, hụt thì trượt bù / về HOME trượt lại (tối đa `check_retries` lần). Log: `Kiểm tra trượt: lệnh ..., đo được ...`.
 
 ## 6. Kiểm tra nhìn (5 phút)
 

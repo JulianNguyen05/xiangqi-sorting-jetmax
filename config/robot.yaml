@@ -36,6 +36,8 @@ heights:
   suck_wait: 0.6                # s chờ hút bám chắc
   release_wait: 0.8             # s chờ xả khí
 
+pick_offset: [0.0, 0.0]         # mm [dx, dy] hệ ROBOT, cộng vào điểm gắp/đặt (bù lệch cơ khí). tools/pick_test.py đo + ghi
+
 slider:
   enabled: true                 # false nếu robot không gắn thanh trượt
   min: 0
@@ -44,6 +46,11 @@ slider:
   min_z: 40.0                   # chỉ trượt khi tay máy cao hơn mức này
   vec: [0.0, 0.0]               # mm/bước trong hệ ROBOT. tools/calibrate.py --slider tự đo và ghi đè
   step_choice: 100              # bước lượng tử khi chọn vị trí trượt
+  rehome_on_reverse: true       # đi LÙI thì về HOME rồi tiến tới đích (đi lùi hay bị hụt ~300 bước)
+  check: true                   # sau mỗi lần trượt: lên tư thế chụp, đo vị trí trượt thật bằng camera, lệch thì trượt lại
+  check_tol_steps: 60           # ngưỡng lệch cho phép (bước; 0.1 mm/bước -> 6 mm)
+  check_retries: 3              # lệch thì trượt lại tối đa bấy nhiêu lần (hụt: tiến thêm phần thiếu; khác: về HOME)
+  home_wait: 1.5                # s chờ sau khi về HOME rồi mới ra lệnh trượt (gửi ngay thì bị mất bước)
 
 # Tư thế quan sát (tay lên cao nhìn xuống). Mỗi view = vị trí tay máy + vị trí thanh trượt.
 # Nên dùng CÙNG MỘT tư thế tay, chỉ đổi thanh trượt: khi đó chỉ cần hiệu chỉnh camera 1 lần.
