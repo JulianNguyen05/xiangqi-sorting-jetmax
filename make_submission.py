@@ -68,6 +68,10 @@ def count_images(d: Path):
 def put_dataset(src):
     """Chép dataset về Nhom2_YeuCau1/Nhom2_YeuCau1/{train,valid,test}/{images,labels} và viết lại data.yaml."""
     dst = YC1 / "Nhom2_YeuCau1"
+    if src is None and (dst / "train" / "images").is_dir():
+        n = {s: count_images(dst / s / "images") for s in ("train", "valid", "test")}
+        done.append(f"Nhom2_YeuCau1/Nhom2_YeuCau1  (đã có sẵn: train {n['train']} / valid {n['valid']} / test {n['test']} ảnh)")
+        return
     if src is None:
         missing.append("dataset merged_v1  (chạy lại với --dataset <merged_v1.zip hoặc thư mục merged>)")
         return
@@ -142,6 +146,8 @@ def main():
             for item in ("args.yaml", "results.csv", "results.png", "confusion_matrix.png", "confusion_matrix_normalized.png", "weights"):
                 if (r / item).exists():
                     copy(r / item, YC2 / "runs" / "detect" / run / item)
+    elif (YC2 / "runs" / "detect" / "yolo11n_640_rot" / "results.csv").exists():
+        done.append("Nhom2_YeuCau2_Demo/runs/detect  (đã có sẵn từ lần chạy trước)")
     else:
         missing.append("runs/ (log huấn luyện, results.csv)  (chạy lại với --runs <thư mục runs tải từ Drive>)")
     cands = [Path(a.weights)] if a.weights else []
